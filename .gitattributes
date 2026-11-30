@@ -1,0 +1,13 @@
+*          text=auto
+
+*.py       text diff=python
+*.ipynb    text eol=lf
+*.md       text diff=markdown
+
+*.pkl      binary
+*.pickle   binary
+*.png      binary
+*.jpg      binary
+*.gif      binary
+*.mp4      binary
+*.pdf      binary
