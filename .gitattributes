@@ -1,7 +1,8 @@
-*          text=auto
+*          text=auto eol=lf
+*.cmd      text eol=crlf
 
 *.py       text diff=python
-*.ipynb    text eol=lf
+*.ipynb    text
 *.md       text diff=markdown
 
 *.pkl      binary
