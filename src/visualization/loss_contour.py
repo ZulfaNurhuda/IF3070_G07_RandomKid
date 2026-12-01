@@ -16,7 +16,7 @@ def log_loss_surface(x, target, theta0, theta1):
     return surface
 
 
-def animate_loss_contour(x, y, path, feature_name="x", learning_rate=0.5, n_iterations=300, n_frames=100, fps=20):
+def animate_loss_contour(x, y, path, feature_name="x", learning_rate=0.5, n_iterations=300, n_frames=100, fps=8):
     if shutil.which("ffmpeg") is None:
         raise RuntimeError("ffmpeg tidak ditemukan di PATH, pasang dulu lalu buka ulang terminal")
     x = np.asarray(x, dtype=float)
