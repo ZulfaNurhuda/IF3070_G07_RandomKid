@@ -45,7 +45,7 @@ def plot_nb_graph(model, feature_names=None, top_n=22, path=None, class_name="ta
     legend = [Line2D([], [], color="#999999", linestyle="--", label="kelas ke fitur")]
     if edges:
         legend.append(Line2D([], [], color=colors[0], label="fitur ke fitur (warna = simpul asal)"))
-    axis.legend(handles=legend, loc="lower left", frameon=False)
+    axis.legend(handles=legend, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=2, frameon=False)
     if path:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         figure.savefig(path, dpi=150, bbox_inches="tight")
