@@ -138,7 +138,7 @@ from preprocessing.pipeline import phishing_pipeline
 train = pd.read_csv("data/classification/train.csv", dtype={"id": str})
 features, target = train.drop(columns=["id", "target"]), train["target"].to_numpy()
 
-pipeline = phishing_pipeline(60)
+pipeline = phishing_pipeline(60, power=0.5)
 X = pipeline.fit_transform(features, target).to_numpy(float)
 model = KNN(21, metric="manhattan", weights="distance").fit(X, target)
 
@@ -199,21 +199,24 @@ restored = KNN.load("output/models/classification/contoh_knn.pkl")
 
 | *Pipeline* | Langkah | Dipakai oleh |
 |---|---|---|
-| `phishing_pipeline(n)` | `PhishingCleaner`, `Imputer`, `RankGauss`, `FeatureSelector(n)` | KNN dan Logistic Regression |
+| `phishing_pipeline(n, power)` | `PhishingCleaner`, `Imputer`, `RankGauss`, `FeatureSelector(n, power=power)` | KNN (`power=0.5`) dan Logistic Regression (`power=0`) |
 | `phishing_tree_pipeline()` | `PhishingCleaner` | DTL dan Naive Bayes |
-| `player_pipeline()` | `PlayerCleaner`, `Imputer`, `PlayerFeatures`, `OneHotEncoder`, `StandardScaler` | Linear Regression dan KNN |
+| `player_linear_pipeline()` | `PlayerCleaner`, `RegressionImputer`, `PositionImputer`, `Imputer`, `PlayerFeatures(ATTRIBUTES, by_position=True)`, `OneHotEncoder`, `StandardScaler` | Linear Regression |
+| `player_pipeline()` | `PlayerCleaner`, `Imputer`, `PlayerFeatures`, `OneHotEncoder`, `StandardScaler` | KNN regresi |
 | `player_tree_pipeline()` | `PlayerCleaner`, `OrdinalEncoder` | CART regresi |
 
 - **`PhishingCleaner`** membatasi `laporan_statistik` menjadi 0 atau 1, dan mengubah nilai `-1` pada `usia_domain` dan `durasi_registrasi_domain` menjadi nilai kosong.
 - **`PlayerCleaner`** membulatkan `level_liga` dan menyederhanakan `tipe_badan` menjadi Kekar, Kurus, Normal, dan Unik.
 - **`Imputer`** mengisi median untuk fitur numerik dan kategori `Tidak diketahui` untuk fitur kategorikal, lalu menambah kolom indikator `_kosong` untuk setiap fitur yang memiliki nilai kosong.
 - **`RankGauss`** memetakan setiap fitur ke distribusi normal berdasarkan kuantilnya, sehingga fitur yang sangat miring tidak mendominasi jarak.
-- **`FeatureSelector`** mengurutkan fitur menurut *mutual information* terhadap target dan mengambil n teratas.
-- **`PlayerFeatures`** menambah log nilai uang, kuadrat atribut, fitur usia muda, dan interaksi posisi dengan atribut utama.
+- **`FeatureSelector`** mengurutkan fitur menurut *mutual information* terhadap target dan mengambil n teratas. Bila `power > 0`, setiap fitur dikali skor *mutual information*-nya pangkat `power`, sehingga fitur yang lebih informatif berpengaruh lebih besar pada jarak KNN.
+- **`RegressionImputer`** mengisi `akselerasi`, `kiper_posisi`, dan `kiper_refleks` yang kosong dengan regresi linear dari atribut lain yang lengkap.
+- **`PositionImputer`** menebak `posisi_utama` yang kosong dengan KNN dari 34 atribut teknis dan kaki dominan.
+- **`PlayerFeatures`** menambah log nilai uang, kuadrat atribut, fitur usia muda, dan interaksi posisi dengan atribut teknis. Rating pemain hampir seluruhnya berupa jumlah berbobot atribut teknis dengan bobot yang berbeda per posisi, sehingga interaksi ini paling berpengaruh. Dengan `by_position=True`, interaksi distandarisasi di dalam tiap posisi agar *gradient descent* konvergen jauh lebih cepat.
 
 ### Model
 
-- **KNN** mencari k tetangga terdekat dengan jarak Euclidean atau Manhattan. Probabilitas kelas adalah suara tetangga, opsional dibobot 1/jarak. Pada regresi, prediksinya rata-rata target tetangga.
+- **KNN** mencari k tetangga terdekat dengan jarak Euclidean atau Manhattan. Probabilitas kelas adalah suara tetangga, opsional dibobot 1/jarak. Pada regresi, prediksinya rata-rata target tetangga. Pada klasifikasi phishing, fitur diberi bobot akar *mutual information* sebelum jarak dihitung.
 - **DTL** menumbuhkan *tree* secara rekursif. ID3 memakai *information gain*, C4.5 memakai *gain ratio* dengan *pessimistic pruning*, dan CART memakai Gini untuk klasifikasi serta variansi untuk regresi. Data dengan nilai kosong pada fitur pemecah diteruskan ke semua cabang dengan bobot sebanding ukuran cabang.
 - **Logistic Regression** meminimalkan *log-loss* dengan *gradient descent*. Penalti L2 ditambahkan pada gradien, penalti L1 diterapkan dengan *soft-thresholding* setelah setiap langkah, dan *Elastic Net* menggabungkan keduanya sesuai `l1_ratio`.
 - **Naive Bayes** memakai distribusi Gaussian untuk fitur kontinu dan tabel frekuensi untuk fitur kategorikal. **KDB** melonggarkan asumsi independensi dengan memberi setiap fitur hingga k fitur *parent* yang dipilih dari *conditional mutual information* [[7]](#referensi).
@@ -229,15 +232,15 @@ AUC *5-fold cross-validation* pada *training set* dan hasil pada *validation set
 
 | Model | AUC CV | AUC validasi | Akurasi | F1 |
 |---|---:|---:|---:|---:|
-| **KNN** (k=21, Manhattan, bobot jarak, 60 fitur) | **0,9847 ± 0,0030** | **0,9852** | 0,9371 | 0,9363 |
+| **KNN** (k=21, Manhattan, bobot jarak, 60 fitur berbobot √MI) | **0,9865 ± 0,0027** | **0,9865** | 0,9477 | 0,9472 |
 | KDB (k=3) | 0,9842 ± 0,0018 | 0,9831 | 0,9402 | 0,9403 |
 | Logistic Regression (L2) | 0,9814 ± 0,0028 | 0,9790 | 0,9271 | 0,9280 |
 | CART | 0,9666 ± 0,0045 | 0,9661 | 0,8984 | 0,8983 |
 | Naive Bayes | 0,9382 ± 0,0063 | 0,9247 | 0,8816 | 0,8821 |
 
-KNN dipakai untuk *submission* dan memperoleh AUC **0,98660** pada *public leaderboard*.
+KNN dipakai untuk *submission*. Bobot fitur akar *mutual information* menaikkan AUC CV dari 0,9847 menjadi 0,9865, sedangkan bobot yang lebih tajam (pangkat 1) menurunkannya menjadi 0,9840.
 
-**Cost-sensitive classification.** Biaya *false negative* diasumsikan dua kali biaya *false positive*. Menurunkan ambang dari 0,5 ke 1/3 menurunkan total biaya pada *validation set* dari 165 menjadi 122, dan ambang terbaik dari prediksi *out-of-fold* (0,29) menurunkannya menjadi 115 dengan *recall* naik dari 0,921 menjadi 0,968.
+**Cost-sensitive classification.** Biaya *false negative* diasumsikan dua kali biaya *false positive*. Menurunkan ambang dari 0,5 ke 1/3 menurunkan total biaya pada *validation set* dari 136 menjadi 117 dengan *recall* naik dari 0,935 menjadi 0,962. Ambang terbaik dari prediksi *out-of-fold* (0,28) menurunkannya menjadi 124.
 
 <p align="center">
   <img src="output/figures/classification/cost_threshold.png" width="600" alt="Total biaya terhadap ambang keputusan">
@@ -257,11 +260,21 @@ RMSE *5-fold cross-validation* pada *training set* dan hasil pada *validation se
 
 | Model | RMSE CV | MAE validasi | RMSE validasi | R² validasi |
 |---|---:|---:|---:|---:|
-| **Linear Regression** | **0,934 ± 0,013** | **0,7044** | **0,9135** | **0,9827** |
+| **Linear Regression** (L1, α=0,001) | **0,450 ± 0,013** | **0,3504** | **0,4469** | **0,9959** |
 | CART | 1,287 ± 0,025 | 0,8569 | 1,2319 | 0,9686 |
 | KNN (k=10, Manhattan, bobot jarak) | 1,530 ± 0,040 | 1,1263 | 1,4812 | 0,9546 |
 
-Linear Regression dipakai untuk *submission* dan memperoleh RMSE **0,91738** pada *public leaderboard*. Hasilnya berselisih paling banyak 0,0011 RMSE dari `LinearRegression`, `Ridge`, dan `Lasso` scikit-learn.
+Linear Regression dipakai untuk *submission*. Hasilnya berselisih paling banyak 0,0003 RMSE dari `LinearRegression`, `Ridge`, dan `Lasso` scikit-learn.
+
+Pengaruh setiap langkah konstruksi atribut dan imputasi terhadap RMSE CV (*normal equation*):
+
+| Langkah | RMSE CV |
+|---|---:|
+| tanpa atribut baru | 1,698 |
+| interaksi posisi × 8 atribut | 0,935 |
+| interaksi posisi × 34 atribut | 0,647 |
+| + imputasi regresi `akselerasi`, `kiper_posisi`, `kiper_refleks` | 0,628 |
+| + imputasi `posisi_utama` dengan KNN | 0,453 |
 
 <p align="center">
   <img src="output/figures/regression/regression_linear.png" width="700" alt="Predicted vs actual dan residual Linear Regression">
