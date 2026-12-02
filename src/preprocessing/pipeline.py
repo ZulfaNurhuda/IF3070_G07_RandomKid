@@ -1,7 +1,7 @@
 from preprocessing.cleaning import PhishingCleaner, PlayerCleaner
-from preprocessing.construction import PlayerFeatures
+from preprocessing.construction import ATTRIBUTES, PlayerFeatures, PositionImputer
 from preprocessing.selection import FeatureSelector
-from preprocessing.transformation import Imputer, OneHotEncoder, OrdinalEncoder, RankGauss, StandardScaler
+from preprocessing.transformation import Imputer, OneHotEncoder, OrdinalEncoder, RankGauss, RegressionImputer, StandardScaler
 
 
 class Pipeline:
@@ -20,8 +20,8 @@ class Pipeline:
         return frame
 
 
-def phishing_pipeline(n_features=60):
-    return Pipeline(PhishingCleaner(), Imputer(), RankGauss(), FeatureSelector(n_features))
+def phishing_pipeline(n_features=60, power=0.0):
+    return Pipeline(PhishingCleaner(), Imputer(), RankGauss(), FeatureSelector(n_features, power=power))
 
 
 def phishing_tree_pipeline():
@@ -30,6 +30,18 @@ def phishing_tree_pipeline():
 
 def player_pipeline():
     return Pipeline(PlayerCleaner(), Imputer(), PlayerFeatures(), OneHotEncoder(), StandardScaler())
+
+
+def player_linear_pipeline():
+    return Pipeline(
+        PlayerCleaner(),
+        RegressionImputer(["akselerasi", "kiper_posisi", "kiper_refleks"]),
+        PositionImputer(),
+        Imputer(),
+        PlayerFeatures(ATTRIBUTES, by_position=True),
+        OneHotEncoder(),
+        StandardScaler(),
+    )
 
 
 def player_basic_pipeline():

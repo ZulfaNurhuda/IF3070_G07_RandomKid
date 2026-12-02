@@ -19,9 +19,10 @@ def mutual_information(a, b):
 
 
 class FeatureSelector:
-    def __init__(self, k=None, bins=16):
+    def __init__(self, k=None, bins=16, power=0.0):
         self.k = k
         self.bins = bins
+        self.power = power
 
     def fit(self, frame, y):
         target = discretize(y, self.bins)
@@ -33,4 +34,6 @@ class FeatureSelector:
         return self
 
     def transform(self, frame):
-        return frame[self.columns_]
+        if self.power == 0:
+            return frame[self.columns_]
+        return frame[self.columns_] * self.scores_[self.columns_] ** self.power
