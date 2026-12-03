@@ -286,6 +286,11 @@ Pengaruh setiap langkah konstruksi atribut dan imputasi terhadap RMSE CV (*norma
 
 | Anggota | NIM | GitHub | Tanggung jawab |
 |---|---|---|---|
+| Muhammad Zulfa Fauzan Nurhuda | 18224064 | [@ZulfaNurhuda](https://github.com/ZulfaNurhuda) | Setup repositori (struktur, dependensi, dan dataset), kelas dasar model dengan *save* dan *load*, *cross-validation* dan utilitas biaya klasifikasi, reduksi dimensi PCA, visualisasi bonus (gambar *tree* dengan *top-N*, graf Naive Bayes dan KDB, video kontur *log-loss*, plot evaluasi), *cost-sensitive classification*, integrasi notebook klasifikasi dan regresi beserta *submission*, serta dokumentasi (README dan logo). |
+| Bram Sebastian Pangaribuan | 18224076 | [@KimoonTheCreator](https://github.com/KimoonTheCreator) | *Preprocessing* (*cleaning*, imputasi, *encoding*, *scaling*, RankGauss, seleksi fitur berbasis *mutual information*, dan *pipeline*) serta *Decision Tree Learning* ID3, C4.5, dan CART untuk klasifikasi dan regresi, termasuk penanganan nilai kosong dan *pruning*. |
+| Brandon Zeko Alexander | 18224118 | [@brenzekk](https://github.com/brenzekk) | Logistic Regression dengan regularisasi L1, L2, dan *Elastic Net*, serta *full batch*, *mini-batch*, dan *stochastic gradient descent*. |
+| Muhammad Azka Firdaus | 18224036 | [@ask4gaje](https://github.com/ask4gaje) | Linear Regression dengan *gradient descent*, regularisasi L1 dan L2, serta *normal equation*. *Tuning* model akhir: interaksi posisi × 34 atribut, `RegressionImputer`, `PositionImputer`, dan pembobotan jarak KNN dengan *mutual information*. |
+| Agung Ahmad Rifai | 18224042 | [@ag003ng](https://github.com/ag003ng) | KNN untuk klasifikasi dan regresi, serta Naive Bayes beserta *k-dependence Bayesian classifier* (KDB). |
 
 ---
 
